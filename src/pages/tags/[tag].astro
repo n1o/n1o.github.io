@@ -1,43 +1,16 @@
 ---
 import { getCollection } from "astro:content";
-import Base from "../../layouts/Base.astro";
+import RedirectPage from "../../components/RedirectPage.astro";
 
 export async function getStaticPaths() {
   const posts = await getCollection("posts", ({ data }) => !data.draft);
-  const tags = new Map();
+  const slugs = new Set<string>();
   for (const post of posts) {
     for (const tag of [...new Set([...post.data.categories, ...post.data.tags])]) {
-      const slug = tag.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-      if (!tags.has(slug)) tags.set(slug, { name: tag, posts: [] });
-      tags.get(slug).posts.push(post);
+      slugs.add(tag.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
     }
   }
-  return [...tags.entries()].map(([slug, { name, posts }]) => ({
-    params: { tag: slug },
-    props: { name, posts },
-  }));
+  return [...slugs].map((tag) => ({ params: { tag } }));
 }
-
-const { name, posts } = Astro.props;
-const sorted = posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 ---
-
-<Base title={`Tag: ${name}`}>
-  <h1>{name}</h1>
-  <ul class="post-list">
-    {
-      sorted.map((post) => (
-        <li>
-          <a href={`/posts/${post.id}/`}>{post.data.title}</a>
-          <time datetime={post.data.date.toISOString()}>
-            {post.data.date.toLocaleDateString("en-US", {
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            })}
-          </time>
-        </li>
-      ))
-    }
-  </ul>
-</Base>
+<RedirectPage to="https://dissecting-ai.dev/writing" />
